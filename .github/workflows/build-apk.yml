@@ -105,13 +105,13 @@ jobs:
           script: |
             adb install -r qa/MOMENT-debug-apk/app-debug.apk
             adb install -r qa/MOMENT-device-tests/app-debug-androidTest.apk
-            adb shell pm grant com.moment.app android.permission.POST_NOTIFICATIONS
-            adb shell appops set com.moment.app SCHEDULE_EXACT_ALARM allow
-            adb shell am instrument -w com.moment.app.test/com.moment.app.SmokeInstrumentation | tee smoke-result.txt
+            adb shell pm grant com.moment.app.preview android.permission.POST_NOTIFICATIONS
+            adb shell appops set com.moment.app.preview SCHEDULE_EXACT_ALARM allow
+            adb shell am instrument -w com.moment.app.preview.test/com.moment.app.SmokeInstrumentation | tee smoke-result.txt
             grep -q MOMENT_SMOKE_OK smoke-result.txt
-            adb exec-out run-as com.moment.app cat files/qa-week.png > qa-week.png
-            adb exec-out run-as com.moment.app cat files/qa-bills.png > qa-bills.png
-            adb exec-out run-as com.moment.app cat files/qa-widget.png > qa-widget.png
+            adb exec-out run-as com.moment.app.preview cat files/qa-week.png > qa-week.png
+            adb exec-out run-as com.moment.app.preview cat files/qa-bills.png > qa-bills.png
+            adb exec-out run-as com.moment.app.preview cat files/qa-widget.png > qa-widget.png
       - name: Upload device evidence
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,3 +1,11 @@
 plugins { id 'com.android.application' }
-android { namespace 'com.moment.app'; compileSdk 35
- defaultConfig { applicationId 'com.moment.app'; minSdk 26; targetSdk 35; versionCode 13; versionName '0.19'; testInstrumentationRunner 'com.moment.app.SmokeInstrumentation' } }
+// Public development key: only for the separate offline preview, never a production identity.
+def previewKey = rootProject.file('.gradle/moment-preview-test.keystore')
+previewKey.parentFile.mkdirs()
+previewKey.bytes = java.util.Base64.decoder.decode(rootProject.file('preview-test-key.base64').text.trim())
+android {
+ namespace 'com.moment.app'; compileSdk 35
+ defaultConfig { applicationId 'com.moment.app'; minSdk 26; targetSdk 35; versionCode 13; versionName '0.19'; testInstrumentationRunner 'com.moment.app.SmokeInstrumentation'; manifestPlaceholders = [appLabel: 'MOMENT'] }
+ signingConfigs { preview { storeFile previewKey; storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }
+ buildTypes { debug { applicationIdSuffix '.preview'; signingConfig signingConfigs.preview; manifestPlaceholders = [appLabel: 'MOMENT Preview'] } }
+}

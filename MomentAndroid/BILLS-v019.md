@@ -8,6 +8,6 @@ Monthly dates keep their original day: January 31 becomes February 28, then Marc
 
 The Android home-screen widget has Sunday-first month/week views, month navigation, bills totals, the next unpaid bill, Paid and Add Bill buttons, and existing tasks/events. Long-press your home screen, choose Widgets, find MOMENT, and drag its widget onto your screen. Resize taller if needed.
 
-Install the APK over the existing app to preserve data. Do not uninstall first. If Android rejects the update because of a signing mismatch, stop before uninstalling and export your data first. Allow notifications and optionally Alarms & reminders; use the bell's scheduled reminder test. Android battery/DND settings may affect phone delivery.
+Install this as MOMENT Preview alongside your existing MOMENT app. It uses separate local data and will not import existing entries. Keep your old app installed. This avoids the old test build's signing mismatch and protects its data. Future previews share a public development signing key; this is a personal offline test build, not a production release. Allow notifications and optionally Alarms & reminders; use the bell's scheduled reminder test. Android battery/DND settings may affect delivery.
 
 No account, server, API key, bank connection or paid traffic API. This version runs locally without INTERNET permission. Maps opens your map app. It does not make payments, sync Google Calendar or provide an iPhone widget.
