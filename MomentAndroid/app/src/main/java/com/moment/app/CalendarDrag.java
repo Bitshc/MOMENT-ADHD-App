@@ -8,7 +8,7 @@ import java.time.*;
 final class CalendarDrag {
  static final class Move {final CalendarItem item;final float offset;Move(CalendarItem item,float offset){this.item=item;this.offset=offset;}}
  static void source(MainActivity a,View view,CalendarItem item,boolean timedSurface){
-  if("birthday".equals(item.kind))return;float[] y={0};view.setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_DOWN)y[0]=e.getY();return false;});
+  if("birthday".equals(item.kind)||"bill".equals(item.kind))return;float[] y={0};view.setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_DOWN)y[0]=e.getY();return false;});
   view.setOnLongClickListener(v->v.startDragAndDrop(ClipData.newPlainText("MOMENT plan",String.valueOf(item.id)),new View.DragShadowBuilder(v),new Move(item,timedSurface?y[0]:0),0));
  }
  static void target(MainActivity a,View view,LocalDate date,Integer fromMinute){
@@ -25,7 +25,7 @@ final class CalendarDrag {
    }return false;
   });
  }
- static void open(MainActivity a,CalendarItem item){if("event".equals(item.kind))MomentFeatures.event(a,item.id,item.title,item.day);else if(item.task())TaskEditor.edit(a,item.id);}
+ static void open(MainActivity a,CalendarItem item){if("bill".equals(item.kind)){BillEditor.detail(a,item.id);return;}if("event".equals(item.kind))MomentFeatures.event(a,item.id,item.title,item.day);else if(item.task())TaskEditor.edit(a,item.id);}
  static void move(MainActivity a,CalendarItem item,LocalDate date,String clock){
   if(item.day.equals(date.toString())&&item.time.equals(clock))return;
   try{if(!clock.isEmpty())TaskPlan.due(date.toString(),clock);}catch(Exception e){Toast.makeText(a,"That time falls in a clock change. Choose another time.",Toast.LENGTH_LONG).show();return;}

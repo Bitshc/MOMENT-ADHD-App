@@ -29,6 +29,15 @@ public class SmokeInstrumentation extends Instrumentation {
   check(TaskReminders.allowed(c),"Task notifications must be granted on test emulator");check(AlarmTiming.precise(c),"Exact alarm access must be granted on test emulator");
   String today=LocalDate.now().toString(),past=LocalTime.now().withSecond(0).withNano(0).toString();
   try(Store store=new Store(c)){
+   YearMonth billMonth=YearMonth.of(2027,1);
+   BillStore.add(store,"QA Rent","Monthly note",12550,"USD",billMonth.atDay(31),"monthly","09:00",false);
+   long bill;try(Cursor b=BillStore.month(store,billMonth)){check(b.moveToFirst(),"Bill occurrence missing");bill=b.getLong(0);}
+   BillStore.paid(store,bill,true);BillStore.ensureMonth(store,billMonth);
+   try(Cursor b=BillStore.totals(store,billMonth)){check(b.moveToFirst()&&b.getLong(1)==12550&&b.getLong(2)==12550&&b.getLong(3)==0,"Paid must stay in total and leave unpaid balance");}
+   try(Cursor b=BillStore.month(store,billMonth.plusMonths(1))){check(b.moveToFirst()&&"2027-02-28".equals(b.getString(3))&&b.getInt(6)==0,"Next monthly copy must be unpaid and clamp February");}
+   BillStore.note(store,billMonth,"Remember utilities");try(Store reopened=new Store(c)){check("Remember utilities".equals(BillStore.note(reopened,billMonth)),"Monthly note must persist");}
+   BillStore.removeOccurrence(store,bill);BillStore.ensureMonth(store,billMonth);try(Cursor b=BillStore.month(store,billMonth)){check(!b.moveToFirst(),"Removed occurrence must not regenerate");}
+   runOnMainSync(()->{android.view.View widget=MomentWidget.build(c,999).apply(c,new android.widget.FrameLayout(c));check(widget.findViewById(R.id.bills_total)!=null,"Widget bill summary must render");});
    store.saveTask(-1,"QA Laundry","chore",today,past,true,"none",30);long id=id(store,"QA Laundry");
    TaskReminders.reschedule(c);await(()->notification("task-"+id)!=null,20);
    Notification first=notification("task-"+id);check(first.actions!=null&&first.actions.length==2,"Done and Snooze actions must exist");first.actions[1].actionIntent.send();
@@ -53,6 +62,6 @@ public class SmokeInstrumentation extends Instrumentation {
    Thread.sleep(4000);waitForIdleSync();
    Bitmap shot=getUiAutomation().takeScreenshot();check(shot!=null,"Screenshot must be captured");try(FileOutputStream out=new FileOutputStream(new File(c.getFilesDir(),"qa-week.png"))){shot.compress(Bitmap.CompressFormat.PNG,100,out);}shot.recycle();
   }
-  result.putString("stream","MOMENT_SMOKE_OK: scheduled alarm, Done, Snooze, repeat idempotency, physical drag gesture, moved event and week screen verified\n");finish(Activity.RESULT_OK,result);
+  result.putString("stream","MOMENT_SMOKE_OK: bill totals, unpaid repeats, monthly notes, widget rendering, scheduled alarm, Done, Snooze, repeat idempotency, physical drag gesture, moved event and week screen verified\n");finish(Activity.RESULT_OK,result);
  }catch(Throwable error){StringWriter trace=new StringWriter();error.printStackTrace(new PrintWriter(trace));result.putString("stream","MOMENT_SMOKE_FAILED\n"+trace);finish(Activity.RESULT_CANCELED,result);}}
 }

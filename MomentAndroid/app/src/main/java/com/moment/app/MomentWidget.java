@@ -62,14 +62,15 @@ public class MomentWidget extends AppWidgetProvider {
   for(int id:ids){String prefix="widget_"+id+"_";edit.remove(prefix+"month").remove(prefix+"date");}
   edit.apply();
  }
- static void draw(Context c,AppWidgetManager manager,int widgetId){
+ static void draw(Context c,AppWidgetManager manager,int widgetId){manager.updateAppWidget(widgetId,build(c,widgetId));}
+ static RemoteViews build(Context c,int widgetId){
   RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget);
   LocalDate today=LocalDate.now();String now=today.toString(),last=today.plusDays(7).toString();
   v.setTextViewText(R.id.title,"moment.  ✦");
   v.setTextViewText(R.id.date,today.format(DateTimeFormatter.ofPattern("MMM d",Locale.US)).toUpperCase(Locale.US));
   android.content.SharedPreferences prefs=c.getSharedPreferences("widget_calendar",0);
   String prefix="widget_"+widgetId+"_";
-  boolean monthView=prefs.getBoolean(prefix+"month",false);
+  boolean monthView=prefs.getBoolean(prefix+"month",true);
   LocalDate anchor;
   try{anchor=LocalDate.parse(prefs.getString(prefix+"date",today.toString()));}
   catch(Exception ex){anchor=today;}
@@ -84,18 +85,25 @@ public class MomentWidget extends AppWidgetProvider {
   v.setOnClickPendingIntent(R.id.cal_prev,calendarAction(c,widgetId,"previous"));
   v.setOnClickPendingIntent(R.id.cal_next,calendarAction(c,widgetId,"next"));
   v.setOnClickPendingIntent(R.id.cal_mode,calendarAction(c,widgetId,"mode"));
+  try(Store bills=new Store(c)){BillStore.ensureMonth(bills,shownMonth);BillStore.ensureMonth(bills,YearMonth.from(first));BillStore.ensureMonth(bills,YearMonth.from(first.plusDays(6)));
+   v.setTextViewText(R.id.bills_total,shownMonth+" · "+BillsPanel.totals(bills,shownMonth));
+   Intent openBills=new Intent(c,MainActivity.class).setAction("com.moment.app.WIDGET_BILLS").setData(Uri.parse("moment://bills/"+shownMonth)).putExtra("bill_month",shownMonth.toString());PendingIntent open=PendingIntent.getActivity(c,0,openBills,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);v.setOnClickPendingIntent(R.id.bills_total,open);v.setOnClickPendingIntent(R.id.bill_due,open);
+   Intent addBill=new Intent(c,MainActivity.class).setAction("com.moment.app.WIDGET_ADD_BILL").putExtra("bill_month",shownMonth.toString()).setData(Uri.parse("moment://add-bill/"+shownMonth));v.setOnClickPendingIntent(R.id.bill_add,PendingIntent.getActivity(c,0,addBill,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+   boolean found=false;try(Cursor entries=BillStore.month(bills,shownMonth)){while(entries.moveToNext())if(entries.getInt(6)==0){found=true;long id=entries.getLong(0);String due=entries.getString(3);v.setTextViewText(R.id.bill_due,"Unpaid · "+entries.getString(1)+" · "+due);v.setTextViewText(R.id.bill_paid,"✓ Paid");Intent paid=new Intent(c,BillPaidReceiver.class).putExtra("id",id).putExtra("day",due).setData(Uri.parse("moment://paid/"+id));v.setOnClickPendingIntent(R.id.bill_paid,PendingIntent.getBroadcast(c,0,paid,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));break;}}
+   if(!found){v.setTextViewText(R.id.bill_due,"No unpaid bills for this month");v.setTextViewText(R.id.bill_paid,"");v.setOnClickPendingIntent(R.id.bill_paid,null);}
+  }
   // Display events and birthdays inside the date cells, without needing to open the app.
   Map<String,String> labels=new HashMap<>();
   try(Store scheduleStore=new Store(c);Cursor days=scheduleStore.all()){
     while(days.moveToNext()){
       String kind=days.getString(2),name=days.getString(1),date=days.getString(3);
-      if(!"event".equals(kind)&&!"birthday".equals(kind))continue;
+      if(!"event".equals(kind)&&!"birthday".equals(kind)&&!"bill".equals(kind))continue;
       try{
         LocalDate saved=LocalDate.parse(date);
         LocalDate shown="birthday".equals(kind)?MainActivity.birthdayThisYear(saved,shownMonth.getYear()):saved;
-        if(!YearMonth.from(shown).equals(shownMonth))continue;
+        if(monthView?!YearMonth.from(shown).equals(shownMonth):shown.isBefore(first)||shown.isAfter(first.plusDays(6)))continue;
         String k=shown.toString();
-        String display=("birthday".equals(kind)?"♥ ":"")+name;
+        String display=("birthday".equals(kind)?"♥ ":"bill".equals(kind)?(days.getInt(4)==1?"✓ ":"$ "):"")+name;
         if(!labels.containsKey(k))labels.put(k,display);
       }catch(Exception ignored){}
     }
@@ -174,6 +182,6 @@ public class MomentWidget extends AppWidgetProvider {
   for(int j=count;j<3;j++){v.setTextViewText(items[j],j==0?"✓  Nothing due right now":"");v.setOnClickPendingIntent(items[j],null);}
   v.setTextViewText(R.id.event,nextEvent==null?"No events in the next 7 days":nextDate.format(DateTimeFormatter.ofPattern("EEE, MMM d",Locale.US))+" · "+nextEvent);
   v.setTextViewText(R.id.alarm,DailyReminder.enabled(c)?"🔔 "+String.format(Locale.US,"%02d:%02d",DailyReminder.hour(c),DailyReminder.minute(c)):"🔕 Alarm off");
-  manager.updateAppWidget(widgetId,v);
+  return v;
  }
 }

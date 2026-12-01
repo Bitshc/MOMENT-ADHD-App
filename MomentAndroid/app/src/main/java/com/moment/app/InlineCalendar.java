@@ -22,7 +22,7 @@ public class InlineCalendar {
  static void equal(MainActivity a,LinearLayout row,View view){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,a.dp(48),1);p.setMargins(a.dp(2),a.dp(3),a.dp(2),a.dp(3));row.addView(view,p);}
  static String dateLabel(LocalDate d){return d.format(DateTimeFormatter.ofPattern("EEE, MMM d",Locale.US));}
  static List<CalendarItem> day(List<CalendarItem> all,LocalDate date){List<CalendarItem> out=new ArrayList<>();for(CalendarItem i:all)if(i.on(date))out.add(i);return out;}
- static int color(CalendarItem i){return "Chore".equals(i.category)?0xffffedce:"To-do".equals(i.category)?0xffdceffc:"Rest".equals(i.category)?Color.rgb(224,240,228):"Health".equals(i.category)?Color.rgb(250,230,223):"Work / study".equals(i.category)?Color.rgb(226,236,251):LAVENDER;}
+ static int color(CalendarItem i){return "Bill".equals(i.category)?0xffffe4e6:"Chore".equals(i.category)?0xffffedce:"To-do".equals(i.category)?0xffdceffc:"Rest".equals(i.category)?Color.rgb(224,240,228):"Health".equals(i.category)?Color.rgb(250,230,223):"Work / study".equals(i.category)?Color.rgb(226,236,251):LAVENDER;}
  static void choose(MainActivity a,LocalDate date){a.selectedDay=date.toString();a.calendarMonth=YearMonth.from(date);a.show();}
  static void attach(MainActivity a,LinearLayout parent){
   final LocalDate selected=LocalDate.parse(a.selectedDay);final YearMonth month=a.calendarMonth;
@@ -42,11 +42,11 @@ public class InlineCalendar {
   previous.setOnClickListener(v->navigate(a,selected,month,mode,-1));
   next.setOnClickListener(v->navigate(a,selected,month,mode,1));
   add.setOnClickListener(v->new android.app.AlertDialog.Builder(a).setTitle("Add to "+dateLabel(selected))
-     .setItems(new String[]{"📅 Event","✅ Task","🎂 Birthday","🧹 Chore"},(dialog,choice)->{
+     .setItems(new String[]{"📅 Event","✅ Task","🎂 Birthday","🧹 Chore","Bill / expense"},(dialog,choice)->{
        if(choice==0)EventEditor.create(a,selected,suggested(selected));
        if(choice==1)a.addDialog("task");
        if(choice==2)a.addDialog("birthday");
-       if(choice==3)a.addDialog("chore");
+       if(choice==3)a.addDialog("chore");if(choice==4)BillEditor.create(a);
      }).show());
   LinearLayout subnav=new LinearLayout(a);subnav.setGravity(Gravity.CENTER_VERTICAL);
   Button view=button(a,mode==2?"Month ▾":mode==1?"Week ▾":"Day ▾");
@@ -61,7 +61,7 @@ public class InlineCalendar {
   card.addView(subnav,a.margins(7,8));
   LinearLayout content=vertical(a);content.addView(text(a,"Gathering your plans…",14,MUTED,false));card.addView(content);
   a.db.execute(()->{
-   List<CalendarItem> all=new ArrayList<>();try(Cursor c=a.store.calendarItems()){while(c.moveToNext())all.add(new CalendarItem(c.getLong(0),c.getString(1),c.getString(2),c.getString(3),c.getInt(4)==1,c.getString(5),c.getInt(6),c.getString(7),c.getString(8),c.getInt(9),c.getString(10)));}
+   BillStore.ensureMonth(a.store,month);BillStore.ensureMonth(a.store,YearMonth.from(TaskPlan.sunday(selected)));BillStore.ensureMonth(a.store,YearMonth.from(TaskPlan.sunday(selected).plusDays(6)));List<CalendarItem> all=new ArrayList<>();try(Cursor c=a.store.calendarItems()){while(c.moveToNext())all.add(new CalendarItem(c.getLong(0),c.getString(1),c.getString(2),c.getString(3),c.getInt(4)==1,c.getString(5),c.getInt(6),c.getString(7),c.getString(8),c.getInt(9),c.getString(10)));}
    a.runOnUiThread(()->{
     if(a.isFinishing()||a.isDestroyed()||a.root!=parent||!a.selectedDay.equals(selected.toString()))return;
     content.removeAllViews();List<CalendarItem> daily=day(all,selected);if(mode==2)grid(a,content,all,selected,month,mode);if(mode==1)WeekCalendar.attach(a,content,all,selected);nowAndNext(a,content,daily,selected);
@@ -95,9 +95,9 @@ public class InlineCalendar {
   box.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){handler.removeCallbacks(tick);tick.run();}public void onViewDetachedFromWindow(View v){handler.removeCallbacks(tick);}});tick.run();
  }
  static void item(MainActivity a,LinearLayout parent,CalendarItem i){
-  LinearLayout card=vertical(a);card.setPadding(a.dp(11),a.dp(10),a.dp(11),a.dp(10));card.setMinimumHeight(a.dp(48));card.setBackground(round(a,i.task()?BG:color(i),12));parent.addView(card,a.margins(5,3));LinearLayout row=new LinearLayout(a);row.setGravity(Gravity.CENTER_VERTICAL);if(i.task()){CheckBox done=new CheckBox(a);done.setContentDescription("Mark "+i.title+" complete");done.setChecked(i.done);done.setOnCheckedChangeListener((v,on)->a.write(()->a.store.setDoneOccurrence(i.id,i.day,on)));row.addView(done);}TextView title=text(a,("birthday".equals(i.kind)?"Birthday · ":"")+i.title,15,i.done?MUTED:INK,true);if(i.done)title.setPaintFlags(title.getPaintFlags()|android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);row.addView(title,new LinearLayout.LayoutParams(0,-2,1));card.addView(row);if(i.timed())card.addView(text(a,EventEditor.label(LocalTime.parse(i.time))+" – "+(i.end()==1440?"midnight":EventEditor.label(LocalTime.of(i.end()/60,i.end()%60)))+" · "+i.category,13,MUTED,false));if(i.task()&&!i.done)card.addView(text(a,i.nextStep.isEmpty()?"Tap to break this into smaller steps":"Start with: "+i.nextStep+(i.stepMinutes>0?" · ~"+i.stepMinutes+" min remaining":""),13,MUTED,false));card.setOnClickListener(v->CalendarDrag.open(a,i));card.setOnLongClickListener(v->{actions(a,i);return true;});
+  LinearLayout card=vertical(a);card.setPadding(a.dp(11),a.dp(10),a.dp(11),a.dp(10));card.setMinimumHeight(a.dp(48));card.setBackground(round(a,i.task()?BG:color(i),12));parent.addView(card,a.margins(5,3));LinearLayout row=new LinearLayout(a);row.setGravity(Gravity.CENTER_VERTICAL);if(i.task()||"bill".equals(i.kind)){CheckBox done=new CheckBox(a);done.setContentDescription("Mark "+i.title+" complete");done.setChecked(i.done);done.setOnCheckedChangeListener((v,on)->a.write(()->{if("bill".equals(i.kind))BillStore.paid(a.store,i.id,on);else a.store.setDoneOccurrence(i.id,i.day,on);}));row.addView(done);}TextView title=text(a,("birthday".equals(i.kind)?"Birthday · ":"")+i.title,15,i.done?MUTED:INK,true);if(i.done)title.setPaintFlags(title.getPaintFlags()|android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);row.addView(title,new LinearLayout.LayoutParams(0,-2,1));card.addView(row);if(i.timed())card.addView(text(a,EventEditor.label(LocalTime.parse(i.time))+" – "+(i.end()==1440?"midnight":EventEditor.label(LocalTime.of(i.end()/60,i.end()%60)))+" · "+i.category,13,MUTED,false));if(i.task()&&!i.done)card.addView(text(a,i.nextStep.isEmpty()?"Tap to break this into smaller steps":"Start with: "+i.nextStep+(i.stepMinutes>0?" · ~"+i.stepMinutes+" min remaining":""),13,MUTED,false));card.setOnClickListener(v->CalendarDrag.open(a,i));card.setOnLongClickListener(v->{actions(a,i);return true;});
  }
- static void actions(MainActivity a,CalendarItem i){new android.app.AlertDialog.Builder(a).setTitle(i.title).setItems(new String[]{"Edit / reschedule","Delete"},(d,n)->{if(n==0){if("event".equals(i.kind))EventEditor.edit(a,i.id,i.title,i.day);else a.edit(i.id,i.title,i.day);}else new android.app.AlertDialog.Builder(a).setMessage("Remove this plan? Your other plans will stay saved.").setNegativeButton("Keep it",null).setPositiveButton("Delete",(dialog,w)->a.write(()->a.store.delete(i.id))).show();}).show();}
+ static void actions(MainActivity a,CalendarItem i){if("bill".equals(i.kind)){BillEditor.detail(a,i.id);return;}new android.app.AlertDialog.Builder(a).setTitle(i.title).setItems(new String[]{"Edit / reschedule","Delete"},(d,n)->{if(n==0){if("event".equals(i.kind))EventEditor.edit(a,i.id,i.title,i.day);else a.edit(i.id,i.title,i.day);}else new android.app.AlertDialog.Builder(a).setMessage("Remove this plan? Your other plans will stay saved.").setNegativeButton("Keep it",null).setPositiveButton("Delete",(dialog,w)->a.write(()->a.store.delete(i.id))).show();}).show();}
  static void timeline(MainActivity a,LinearLayout parent,List<CalendarItem> daily,LocalDate date){
   List<CalendarItem> events=CalendarMath.timed(daily);int first=8,last=20;for(CalendarItem i:events){first=Math.min(first,i.start()/60);last=Math.max(last,(i.end()+59)/60);}if(date.equals(LocalDate.now())){first=Math.min(first,LocalTime.now().getHour());last=Math.max(last,LocalTime.now().getHour()+1);}final int from=first*60,to=Math.min(1440,last*60);
   FrameLayout canvas=new FrameLayout(a);canvas.setBackground(round(a,BG,10));parent.addView(canvas,new LinearLayout.LayoutParams(-1,a.dp(to-from+32)));CalendarDrag.target(a,canvas,date,from);

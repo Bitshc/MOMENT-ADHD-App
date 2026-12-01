@@ -25,13 +25,13 @@ final class TaskReminders {
   try(Store db=new Store(c);Cursor rows=db.taskReminders()){
    while(rows.moveToNext())if(rows.getLong(0)==id){
     long at=target(rows);String day=rows.getString(3);if(at!=expected)return;
-    if("DONE".equals(action)){db.completeOccurrence(id,day);c.getSystemService(NotificationManager.class).cancel("task-"+id,1);reschedule(c);MomentWidget.refresh(c);LockGlance.refresh(c);return;}
+    if("DONE".equals(action)){if("bill".equals(rows.getString(2)))BillStore.paid(db,id,true);else db.completeOccurrence(id,day);c.getSystemService(NotificationManager.class).cancel("task-"+id,1);reschedule(c);MomentWidget.refresh(c);LockGlance.refresh(c);return;}
     if("SNOOZE".equals(action)){db.taskSnooze(id,day,System.currentTimeMillis()+10*60000L);c.getSystemService(NotificationManager.class).cancel("task-"+id,1);reschedule(c);return;}
     if(!"FIRE".equals(action)||System.currentTimeMillis()<at||rows.getLong(10)==at||!allowed(c))return;
-    String title=rows.getString(1),kind=rows.getString(2);String body=("chore".equals(kind)?"A little nudge for your chore: ":"A little nudge for your to-do: ")+title+". Start small, snooze for 10 minutes, or mark it done.";
+    String title=rows.getString(1),kind=rows.getString(2);String body=("bill".equals(kind)?"A bill is due: ":"chore".equals(kind)?"A little nudge for your chore: ":"A little nudge for your to-do: ")+title+". Start small, snooze for 10 minutes, or mark it done.";
     Intent open=new Intent(c,MainActivity.class).putExtra("event_day",day).setData(Uri.parse("moment://task-open/"+id));
     Notification n=new Notification.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle("MOMENT · "+title).setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body)).setContentIntent(PendingIntent.getActivity(c,0,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE)).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(new Notification.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle("MOMENT · a reminder is ready").build()).setAutoCancel(true)
-     .addAction(new Notification.Action.Builder(null,"Done",pending(c,id,"DONE",at,day)).build()).addAction(new Notification.Action.Builder(null,"Snooze 10 min",pending(c,id,"SNOOZE",at,day)).build()).build();
+     .addAction(new Notification.Action.Builder(null,"bill".equals(kind)?"Paid":"Done",pending(c,id,"DONE",at,day)).build()).addAction(new Notification.Action.Builder(null,"Snooze 10 min",pending(c,id,"SNOOZE",at,day)).build()).build();
     c.getSystemService(NotificationManager.class).notify("task-"+id,1,n);db.taskDelivered(id,at);return;
    }
   }

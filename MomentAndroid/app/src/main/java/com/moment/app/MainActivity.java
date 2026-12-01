@@ -59,6 +59,8 @@ public class MainActivity extends Activity {
      sc.post(()->sc.smoothScrollTo(0,calendar.getTop()));
     }
     break;
+   case "com.moment.app.WIDGET_BILLS":try{BillsPanel.open(this,YearMonth.parse(intent.getStringExtra("bill_month")));}catch(Exception e){BillsPanel.open(this,YearMonth.now());}break;
+   case "com.moment.app.WIDGET_ADD_BILL":try{selectedDay=YearMonth.parse(intent.getStringExtra("bill_month")).atDay(1).toString();}catch(Exception ignored){}BillEditor.create(this);break;
    case "com.moment.app.WIDGET_FOCUS":MomentFeatures.companion(this);break;
    case "com.moment.app.WIDGET_ALARM":showAlarmSettings();break;
   }
@@ -94,8 +96,11 @@ public class MainActivity extends Activity {
   TextView logo=txt("moment.",29,INK,true);header.addView(logo,new LinearLayout.LayoutParams(0,-2,1));
   Button reminders=button("🔔",()->showReminderMenu());reminders.setContentDescription("Notification settings");
   reminders.setTextSize(20);header.addView(reminders,new LinearLayout.LayoutParams(dp(52),dp(48)));
+  Button bills=button("$",()->BillsPanel.open(this,calendarMonth));bills.setContentDescription("Bills and monthly notes");header.addView(bills,new LinearLayout.LayoutParams(dp(48),dp(48)));
   root.addView(header);
   InlineCalendar.attach(this,root);
+  BillsPanel.attach(this,root);
+  BillsPanel.things(this,root);
   Button more=button("☰  More tools & settings",()->showMoreTools());
   more.setBackground(bg(LAVENDER,17));root.addView(more,margins(10,6));
  }
