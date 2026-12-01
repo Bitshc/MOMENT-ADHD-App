@@ -112,7 +112,7 @@ public class MomentWidget extends AppWidgetProvider {
   String[] names={"S","M","T","W","T","F","S"};
   RemoteViews heading=new RemoteViews(c.getPackageName(),R.layout.widget_week);
   for(String name:names){
-   RemoteViews day=new RemoteViews(c.getPackageName(),R.layout.widget_day);
+   RemoteViews day=new RemoteViews(c.getPackageName(),monthView?R.layout.widget_day_compact:R.layout.widget_day);
    day.setTextViewText(R.id.day_label,name);day.setTextViewText(R.id.day_event,"");
    day.setTextColor(R.id.day_label,0xff756889);
    heading.addView(R.id.week_row,day);
@@ -124,7 +124,7 @@ public class MomentWidget extends AppWidgetProvider {
    RemoteViews week=new RemoteViews(c.getPackageName(),R.layout.widget_week);
    for(int col=0;col<7;col++){
     LocalDate dayDate=first.plusDays(row*7+col);
-    RemoteViews day=new RemoteViews(c.getPackageName(),R.layout.widget_day);
+    RemoteViews day=new RemoteViews(c.getPackageName(),monthView?R.layout.widget_day_compact:R.layout.widget_day);
     boolean inMonth=!monthView||YearMonth.from(dayDate).equals(shownMonth);
     day.setTextViewText(R.id.day_label,inMonth?String.valueOf(dayDate.getDayOfMonth()):"");day.setTextViewText(R.id.day_event,inMonth?labels.getOrDefault(dayDate.toString(),""):"");
     day.setTextColor(R.id.day_label,dayDate.equals(today)?0xff6d4aa8:inMonth?0xff30264b:0xffb0a7bd);
@@ -182,6 +182,7 @@ public class MomentWidget extends AppWidgetProvider {
   for(int j=count;j<3;j++){v.setTextViewText(items[j],j==0?"✓  Nothing due right now":"");v.setOnClickPendingIntent(items[j],null);}
   v.setTextViewText(R.id.event,nextEvent==null?"No events in the next 7 days":nextDate.format(DateTimeFormatter.ofPattern("EEE, MMM d",Locale.US))+" · "+nextEvent);
   v.setTextViewText(R.id.alarm,DailyReminder.enabled(c)?"🔔 "+String.format(Locale.US,"%02d:%02d",DailyReminder.hour(c),DailyReminder.minute(c)):"🔕 Alarm off");
+  if(monthView){for(int view:new int[]{R.id.summary,R.id.reminder,R.id.todo_heading,R.id.events_heading,R.id.task2,R.id.task3,R.id.focus,R.id.alarm})v.setViewVisibility(view,android.view.View.GONE);}
   return v;
  }
 }

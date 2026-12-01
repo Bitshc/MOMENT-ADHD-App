@@ -64,6 +64,8 @@ public class SmokeInstrumentation extends Instrumentation {
    YearMonth current=YearMonth.now();BillStore.add(store,"QA Internet","Autopay on the due date",6000,"USD",LocalDate.now(),"monthly","09:00",false);BillStore.add(store,"QA Electricity","Check statement",8450,"USD",LocalDate.now(),"monthly","09:00",false);BillStore.note(store,current,"A small step: check what is due this week.");
    runOnMainSync(()->BillsPanel.open(activity,current));Thread.sleep(1500);waitForIdleSync();
    Bitmap billShot=getUiAutomation().takeScreenshot();try(FileOutputStream out=new FileOutputStream(new File(c.getFilesDir(),"qa-bills.png"))){billShot.compress(Bitmap.CompressFormat.PNG,100,out);}billShot.recycle();
+   runOnMainSync(()->{View widget=MomentWidget.build(c,999).apply(c,new android.widget.FrameLayout(c));int width=(int)(360*c.getResources().getDisplayMetrics().density);widget.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));widget.layout(0,0,width,widget.getMeasuredHeight());Bitmap image=Bitmap.createBitmap(width,widget.getMeasuredHeight(),Bitmap.Config.ARGB_8888);widget.draw(new android.graphics.Canvas(image));try(FileOutputStream out=new FileOutputStream(new File(c.getFilesDir(),"qa-widget.png"))){image.compress(Bitmap.CompressFormat.PNG,100,out);}catch(IOException error){throw new RuntimeException(error);}image.recycle();});
+
 
   }
   result.putString("stream","MOMENT_SMOKE_OK: bill totals, unpaid repeats, monthly notes, widget rendering, scheduled alarm, Done, Snooze, repeat idempotency, physical drag gesture, moved event and week screen verified\n");finish(Activity.RESULT_OK,result);
