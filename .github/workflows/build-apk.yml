@@ -110,6 +110,7 @@ jobs:
             adb shell am instrument -w com.moment.app.test/com.moment.app.SmokeInstrumentation | tee smoke-result.txt
             grep -q MOMENT_SMOKE_OK smoke-result.txt
             adb exec-out run-as com.moment.app cat files/qa-week.png > qa-week.png
+            adb exec-out run-as com.moment.app cat files/qa-bills.png > qa-bills.png
       - name: Upload device evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -118,3 +119,4 @@ jobs:
           path: |
             smoke-result.txt
             qa-week.png
+            qa-bills.png

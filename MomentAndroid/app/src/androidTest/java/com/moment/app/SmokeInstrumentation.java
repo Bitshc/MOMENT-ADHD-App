@@ -61,6 +61,10 @@ public class SmokeInstrumentation extends Instrumentation {
    await(()->destination.toString().equals(day(store,dragged))&&"10:00".equals(store.eventDetails(dragged)[0]),10);
    Thread.sleep(4000);waitForIdleSync();
    Bitmap shot=getUiAutomation().takeScreenshot();check(shot!=null,"Screenshot must be captured");try(FileOutputStream out=new FileOutputStream(new File(c.getFilesDir(),"qa-week.png"))){shot.compress(Bitmap.CompressFormat.PNG,100,out);}shot.recycle();
+   YearMonth current=YearMonth.now();BillStore.add(store,"QA Internet","Autopay on the due date",6000,"USD",LocalDate.now(),"monthly","09:00",false);BillStore.add(store,"QA Electricity","Check statement",8450,"USD",LocalDate.now(),"monthly","09:00",false);BillStore.note(store,current,"A small step: check what is due this week.");
+   runOnMainSync(()->BillsPanel.open(activity,current));Thread.sleep(1500);waitForIdleSync();
+   Bitmap billShot=getUiAutomation().takeScreenshot();try(FileOutputStream out=new FileOutputStream(new File(c.getFilesDir(),"qa-bills.png"))){billShot.compress(Bitmap.CompressFormat.PNG,100,out);}billShot.recycle();
+
   }
   result.putString("stream","MOMENT_SMOKE_OK: bill totals, unpaid repeats, monthly notes, widget rendering, scheduled alarm, Done, Snooze, repeat idempotency, physical drag gesture, moved event and week screen verified\n");finish(Activity.RESULT_OK,result);
  }catch(Throwable error){StringWriter trace=new StringWriter();error.printStackTrace(new PrintWriter(trace));result.putString("stream","MOMENT_SMOKE_FAILED\n"+trace);finish(Activity.RESULT_CANCELED,result);}}
